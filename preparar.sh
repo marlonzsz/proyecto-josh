@@ -8,6 +8,7 @@ mkdir -p scripts drivers
 tmp=$(mktemp -d)
 trae() { git init -q "$2"; git -C "$2" fetch -q --depth 1 "https://github.com/$1" "$3"; git -C "$2" checkout -q FETCH_HEAD; }
 trae mouseos/UniXNU-a04br3 "$tmp/ref" "$REF"
-for f in build-arm-driver.py a04br3_runtime_config.py a04br3_busy_control_config.py; do cp "$tmp/ref/scripts/$f" scripts/; done
+for f in build-arm-driver.py a04br3_runtime_config.py a04br3_busy_control_config.py build-platform-power.py; do cp "$tmp/ref/scripts/$f" scripts/; done
+cp "$tmp/ref/package/ShengPlatformPower.cpp" package/   # licencia MIT
 [ -d drivers/ArmCpu ] || { mkdir -p drivers; trae mouseos/ArmCpu drivers/ArmCpu "$CPU"; }
 echo "piezas listas"

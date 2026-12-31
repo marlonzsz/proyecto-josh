@@ -4,3 +4,5 @@ drivers/
 out/
 *.ipsw
 __pycache__/
+scripts/build-platform-power.py
+package/ShengPlatformPower.cpp

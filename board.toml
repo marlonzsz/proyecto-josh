@@ -29,6 +29,7 @@ archives = [
   "build-native-aes-bindings.py",
   "build-mockfs-fixture.py",
   "build-libpthread-kernel.py",
+  "build-platform-power.py",
 ]
 
 [kernel.prelink]

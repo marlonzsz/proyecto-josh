@@ -51,7 +51,11 @@ jobs:
           ./unixnu status -D "$GITHUB_WORKSPACE/device"
       - name: Compilar y unir
         working-directory: unixnu
-        run: ./unixnu build kernel -D "$GITHUB_WORKSPACE/device"
+        run: |
+          # Dos pasadas: el sustituto del PMGR se enlaza contra el kernel de la primera.
+          UNIXNU_SOURCE_REFERENCE_PASS=bootstrap ./unixnu build kernel -D "$GITHUB_WORKSPACE/device"
+          UNIXNU_SOURCE_REFERENCE_PASS=final ./unixnu build kernel -D "$GITHUB_WORKSPACE/device"
+          tail -3 out/k10/logs/archive-09-*.log
       - name: Resumen de fallos
         if: failure()
         working-directory: unixnu
