@@ -19,6 +19,18 @@ static u64 reloj(void){ u64 v; __asm__ volatile("isb\nmrs %0,cntpct_el0":"=r"(v)
 static void pausa(u32 us){ u64 a=reloj(); while(reloj()-a<us*13ull); }
 static void bits(u32 a,u32 m,u32 v){ R(a)=(R(a)&~m)|v; barre(); }
 static void gic_nucleo(void){ R(GICD+0x80)=~0u; for(u32 i=0;i<8;i++) R(GICD+0x400+4*i)=0xa0a0a0a0; R(GICC+4)=0xff; R(GICC)=0x1e2; barre(); }
+/* avisos en pantalla, 32 bits por punto, a mano desde EL3 */
+#include "letra.h"
+#define FB 0xBF000000u
+static u32 letra(u32 x,u32 y,char ch,u32 e,u32 c){ if(ch<32||ch>95) ch='?';
+  for(u32 j=0;j<LH*e;j++) for(u32 i=0;i<LW*e;i++) R(FB+(y+j)*3200+(x+i)*4)=LETRA[ch-32][j/e]>>(LW-1-i/e)&1?c:0x101018u; return x+LW*e; }
+static u32 texto(u32 x,u32 y,const char*s,u32 e,u32 c){ while(*s) x=letra(x,y,*s++,e,c); return x; }
+static u32 hexa(u32 x,u32 y,u64 v,u32 c){ for(int i=60;i>=0;i-=4) x=letra(x,y,"0123456789ABCDEF"[v>>i&15],1,c); return x; }
+/* error en EL3 con XNU ya al mando: se escribe y se queda ahi */
+void informe(u64 vec,u64 esr,u64 elr,u64 far){
+  u32 y=1100; texto(0,y,"ERROR FUERA DE XNU. FOTO PARA CLAUDE",1,0xff3b30);
+  hexa(texto(0,y+34,"VECTOR ",1,0xffffff),y+34,vec,0xffcc00); hexa(texto(0,y+64,"CAUSA  ",1,0xffffff),y+64,esr,0xffcc00);
+  hexa(texto(0,y+94,"LUGAR  ",1,0xffffff),y+94,elr,0xffcc00); hexa(texto(0,y+124,"DATO   ",1,0xffffff),y+124,far,0xffcc00); barre(); }
 /* antes del despegue: todas las interrupciones pasan al lado no seguro, apagadas */
 void prepara_xnu(void){
   u32 n=(R(GICD+4)&31)+1;
@@ -27,6 +39,7 @@ void prepara_xnu(void){
   for(u32 i=8;i<n*8;i++) R(GICD+0x400+4*i)=0xa0a0a0a0;
   gic_nucleo(); R(GICD)=3; barre();
   CPU[0].estado=2; R(GUARDA+0x48)=1; barre();
+  texto(16,20,"DESPEGUE: LE TOCA A XNU",2,0x34c759); barre();
 }
 volatile void*despierta(u64 n){ gic_nucleo(); CPU[n].estado=2; barre(); return &CPU[n]; }
 static long enciende(u32 n){

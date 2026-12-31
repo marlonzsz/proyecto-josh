@@ -60,6 +60,8 @@ prepara:
     ldr  x0, =vectores
     msr  vbar_el3, x0
     msr  cptr_el3, xzr
+    mov  x0, #0x73                  // el kernel puede tocar los ajustes propios del Cortex-A53
+    msr  actlr_el3, x0
     mov  x0, #0x20000
     msr  mdcr_el3, x0
     mov  x0, #0x30
@@ -75,6 +77,8 @@ baja:                               // x0 = argumento, x1 = entrada en EL1 no se
     mov  x2, #0x33ff
     msr  cptr_el2, x2
     msr  hstr_el2, xzr
+    mov  x2, #0x73
+    msr  actlr_el2, x2
     msr  vttbr_el2, xzr
     msr  cntvoff_el2, xzr
     mov  x2, #3
@@ -167,8 +171,13 @@ falla:
     mov  w0, #0xdead0000
     orr  w0, w0, w2
     b    regresa
-1:  wfi
-    b    1b
+1:
+    mrs  x1, esr_el3
+    mrs  x2, elr_el3
+    mrs  x3, far_el3
+    bl   informe
+2:  wfi
+    b    2b
 .balign 2048
 vectores:
 .set n, 0
