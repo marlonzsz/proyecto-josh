@@ -19,3 +19,6 @@ CONFIG_XNU_NATIVE_PAN=n
 CONFIG_XNU_NATIVE_UFS=n
 CONFIG_XNU_NATIVE_ADRENO=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n
+# Memoria interna (MSDC0). El driver no toca nada si no se le pasa native-msdc-root o native-msdc-persist.
+CONFIG_XNU_NATIVE_MSDC=y
+CONFIG_XNU_NATIVE_MSDC_BLOCK=n
