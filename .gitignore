@@ -6,3 +6,5 @@ out/
 __pycache__/
 scripts/build-platform-power.py
 package/ShengPlatformPower.cpp
+scripts/build-k10-root-key.py
+package/A04BR3RootProbe.c

@@ -21,4 +21,11 @@ CONFIG_XNU_NATIVE_ADRENO=n
 CONFIG_XNU_ARMVIRT_PLATFORM=n
 # Memoria interna (MSDC0). El driver no toca nada si no se le pasa native-msdc-root o native-msdc-persist.
 CONFIG_XNU_NATIVE_MSDC=y
-CONFIG_XNU_NATIVE_MSDC_BLOCK=n
+CONFIG_XNU_NATIVE_MSDC_BLOCK=y
+# Raiz verificada con la llave del dueno.
+CONFIG_XNU_NATIVE_VIRTIO_BLOCK=y
+CONFIG_XNU_NATIVE_VIRTIO_BLOCK_ARCHIVE="{tree}/build/native-virtio-block-verified/libNativeVirtioBlock.a"
+CONFIG_XNU_VERIFIED_ROOT_PROBE=y
+CONFIG_XNU_VERIFIED_ROOT_ARCHIVE="{tree}/build/k10-root-key/libK10RootKey.a"
+CONFIG_XNU_OWNER_ROOT_AUDIT=y
+CONFIG_XNU_OWNER_ROOT_TRUST=y

@@ -1,4 +1,4 @@
-# Dragon Touch K10 (MediaTek MT8163, 4x Cortex-A53, GIC-400, 2 GB). Primer arranque: solo el kernel, sin disco.
+# Dragon Touch K10 (MediaTek MT8163, 4x Cortex-A53, GIC-400, 2 GB). Etapa 6c: monta la raiz de iPadOS desde la eMMC.
 # Base: UniXNU. Port de referencia: github.com/mouseos/UniXNU-a04br3 (MT8167).
 [board]
 name = "k10"
@@ -30,7 +30,12 @@ archives = [
   "build-mockfs-fixture.py",
   "build-libpthread-kernel.py",
   "build-platform-power.py",
-  "build-arm-driver.py NativeMsdc",
+  # Raiz verificada: NativeMsdc comprueba cada bloque de iPadOS contra la politica firmada con la llave del dueno (package/root-key).
+  "build-arm-driver.py NativeVirtioBlock --verified-root",
+  "build-native-virtio-bindings.py --component NativeVirtioBlock --directory build/native-virtio-block-verified",
+  "build-k10-root-key.py",
+  "build-arm-driver.py NativeMsdc --verified-root",
+  "build-native-virtio-bindings.py --component NativeMsdc --block-class NativeMsdcBlock --directory build/native-msdc",
 ]
 
 [kernel.prelink]
