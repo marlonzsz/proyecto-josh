@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 REF=a8905ba1997530ea9afb871ed999435580ea80a1   # mouseos/UniXNU-a04br3
 CPU=3e46911033f3624b53437a3caab7b88455d71091   # mouseos/ArmCpu, con GICv2
+mkdir -p scripts drivers
 tmp=$(mktemp -d)
 trae() { git init -q "$2"; git -C "$2" fetch -q --depth 1 "https://github.com/$1" "$3"; git -C "$2" checkout -q FETCH_HEAD; }
 trae mouseos/UniXNU-a04br3 "$tmp/ref" "$REF"

@@ -34,7 +34,7 @@ jobs:
       - name: Herramientas
         run: |
           ls -d /Applications/Xcode_*.app
-          X=$(ls -d /Applications/Xcode_26.6.app /Applications/Xcode_26*.app 2>/dev/null | head -1)
+          X=/Applications/Xcode_26.6.app; [ -d "$X" ]
           echo "DEVELOPER_DIR=$X/Contents/Developer" >> "$GITHUB_ENV"
           brew install llvm lld cmake ninja unifdef dtc
           echo "$(brew --prefix unifdef)/bin" >> "$GITHUB_PATH"
