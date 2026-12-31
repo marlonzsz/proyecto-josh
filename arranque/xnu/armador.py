@@ -14,10 +14,9 @@ def nvram():
     d = bytearray(8192); d[:16] = cab(b"nvram", 32); d[32:48] = cab(b"common", 2064); d[2096:2112] = cab(b"free", 8192 - 2096)
     struct.pack_into("<I", d, 16, zlib.adler32(d[20:]))
     return [("nvram-bank-size", I(8192)), ("nvram-bank-count", I(1)), ("nvram-current-bank", I(0)), ("nvram-proxy-data", bytes(d))]
-def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x10221000, 0x1000), (0x10222000, 0x2000)), semilla=None):
+def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x10221000, 0x1000), (0x10222000, 0x2000)), mmc=None):
     cpus = [nodo("cpu%d" % n, [("state", b"waiting\0" if n else b"running\0"), ("reg", I(n)), ("device_type", b"cpu\0"),
             ("compatible", b"arm,cortex-a53\0"), ("timebase-frequency", I(reloj))]) for n in range(nucleos)]
-    s = semilla or os.urandom(8)
     return nodo("device-tree", [("model", b"iPad7,1\0"), ("target-type", b"J120\0"), ("compatible", b"dragontouch,k10\0mediatek,mt8163\0"),
                                 ("#address-cells", I(2)), ("#size-cells", I(2))], [
         nodo("chosen", [("random-seed", os.urandom(64)), ("unique-chip-id", Q(0x4a4f5348)), ("chip-id", I(0x8163)), ("osenvironment", b"main\0"),
@@ -28,7 +27,9 @@ def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x102210
         nodo("defaults", [("sleep-disabled", I(1)), ("kern.maxvnodes", I(33792))]), nodo("options"),
         nodo("product", [("product-name", b"Dragon Touch K10\0"), ("model", b"dragontouch,k10\0")]),
         nodo("arm-io", [("device_type", b"arm-io\0"), ("#address-cells", I(2)), ("#size-cells", I(2)), ("ranges", Q(0, *io))], [
-            nodo("intc", [("compatible", b"arm,gic-400\0"), ("reg", Q(gic[0][0] - io[0], gic[0][1], gic[1][0] - io[0], gic[1][1]))])])])
+            nodo("intc", [("compatible", b"arm,gic-400\0"), ("reg", Q(gic[0][0] - io[0], gic[0][1], gic[1][0] - io[0], gic[1][1]))]),
+            # controlador de la memoria interna: mismos registros que el del MT8167, por eso lleva su nombre
+            *([nodo("mmc0", [("compatible", b"mediatek,mt8167-mmc\0"), ("reg", Q(mmc - io[0], 0x1000))])] if mmc else [])])])
 def macho(d):
     m = struct.unpack_from("<8I", d)
     if m[:2] != (0xfeedfacf, 0x100000c) or m[3] != 2: raise ValueError("no es un kernel arm64")
