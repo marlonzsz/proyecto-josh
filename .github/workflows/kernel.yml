@@ -17,6 +17,7 @@ concurrency:
 
 env:
   UNIXNU: b9017ce1cdf750910a23cc190381f7663f80d37c   # mouseos/UniXNU
+  GITHUB_TOKEN: ${{ github.token }}   # solo lectura; evita el limite de descargas anonimas
   HOMEBREW_NO_AUTO_UPDATE: 1
   HOMEBREW_NO_INSTALL_CLEANUP: 1
 
