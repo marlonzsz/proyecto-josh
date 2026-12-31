@@ -1,0 +1,6 @@
+scripts/build-arm-driver.py
+scripts/a04br3_*.py
+drivers/
+out/
+*.ipsw
+__pycache__/

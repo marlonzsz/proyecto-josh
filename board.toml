@@ -1,0 +1,76 @@
+# Dragon Touch K10 (MediaTek MT8163, 4x Cortex-A53, GIC-400, 2 GB). Primer arranque: solo el kernel, sin disco.
+# Base: UniXNU. Port de referencia: github.com/mouseos/UniXNU-a04br3 (MT8167).
+[board]
+name = "k10"
+soc = "MT8163"
+description = "Dragon Touch K10"
+kit = "k10"
+os_profile = "ipados-17.7.11-21H461"
+
+[ipsw]
+url = "https://updates.cdn-apple.com/2025SpringFCS/fullrestores/122-77166/DCA6CFE8-90E9-4B92-880D-3DE171798E40/iPad_Pro_HFR_17.7.11_21H461_Restore.ipsw"
+product = "iPad7,1"
+version = "17.7.11"
+build = "21H461"
+device_class = "j120ap"
+chip_id = 0x8011
+board_id = 12
+fetch = ["KernelCache"]
+
+[kernel]
+source_reference_bootstrap = true
+defconfig = "k10_defconfig"
+archives = [
+  "build-corecrypto-14.py",
+  "build-corecrypto-14.py --namespace",
+  "build-arm-driver.py ArmDTPlatform",
+  "build-arm-driver.py ArmCpu",
+  "build-arm-driver.py NativeAES",
+  "build-native-aes-bindings.py",
+  "build-mockfs-fixture.py",
+  "build-libpthread-kernel.py",
+]
+
+[kernel.prelink]
+tool = "kits/NativePrelink/emit_prelink.py"
+kernel = "build/xnu/ios-obj/DEVELOPMENT_ARM64_BCM2837/mach.development.bcm2837.unstripped.noctf"
+kernelcache_sha256 = "f18b4df865405f2a287b84977d7aca745e056d656d9fc9df1662970ce2969de7"
+slide = "-0x1000000"
+early_security_init = "com.apple.driver.AppleMobileFileIntegrity=0xfffffff005ab4ae0"
+roots = [
+  # UniXNU-tb128fu's set (the same as UniXNU-sheng's) without com.apple.driver.AppleARMWatchdogTimer (no watchdog backend:
+  # watchdogd is disabled below) and com.apple.driver.AppleEffaceableStorage (not needed by the display; the boot reached
+  # SpringBoard without it). The display set: IOMobileGraphicsFamily (the original IOMobileFramebufferLegacy that
+  # NativeLegacyDisplay subclasses) with IOAVFamily, IOHDCPFamily, IOCECFamily, IOGPUFamily, IOSlowAdaptiveClockingFamily,
+  # IODARTFamily, AppleM2ScalerCSCDriver and the audio set (IOAudio2Family, AppleAudioClockLibs, AppleIISController) of
+  # tb128fu. The a04br3 device tree (scripts/make-a04br3-adt.py) has no Apple hardware node for any of them to match.
+  "com.apple.AppleFSCompression.AppleFSCompressionTypeZlib",
+  "com.apple.driver.AppleARMPlatform",
+  "com.apple.driver.AppleAudioClockLibs",
+  "com.apple.driver.AppleIISController",
+  "com.apple.driver.AppleM2ScalerCSCDriver",
+  "com.apple.driver.AppleMobileFileIntegrity",
+  "com.apple.driver.ApplePMGR",
+  "com.apple.driver.IODARTFamily",
+  "com.apple.filesystems.apfs",
+  "com.apple.iokit.CoreAnalyticsFamily",
+  "com.apple.iokit.IOAVFamily",
+  "com.apple.iokit.IOAudio2Family",
+  "com.apple.iokit.IOCECFamily",
+  "com.apple.iokit.IOCryptoAcceleratorFamily",
+  "com.apple.iokit.IOGPUFamily",
+  "com.apple.iokit.IOHDCPFamily",
+  "com.apple.iokit.IOMobileGraphicsFamily",
+  "com.apple.iokit.IOReportFamily",
+  "com.apple.iokit.IOSlowAdaptiveClockingFamily",
+  "com.apple.iokit.IOStorageFamily",
+  "com.apple.iokit.IOSurface",
+  "com.apple.kec.Libm",
+  "com.apple.kec.corecrypto",
+  "com.apple.kext.AppleMatch",
+  "com.apple.kext.CoreTrust",
+  "com.apple.security.AppleImage4",
+  "com.apple.security.sandbox",
+  "com.apple.iokit.IOHIDFamily",
+  "com.apple.iokit.IOHIDEventDriver",
+]
