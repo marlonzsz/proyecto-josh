@@ -41,3 +41,5 @@ CONFIG_XNU_OWNER_DATA_VOLUME_UUID="8B4234F3-46C7-4B6D-AB9B-0351F0CAAC41"
 # Gancho de la placa: llavero sustituto.
 CONFIG_XNU_BOARD_INIT=y
 CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/k10-board/libK10Board.a"
+# Pantalla de iPadOS sobre el cuadro de 800x1280, copiada por el procesador.
+CONFIG_XNU_NATIVE_LEGACY_DISPLAY=y

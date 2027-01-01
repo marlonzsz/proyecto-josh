@@ -10,3 +10,7 @@ scripts/build-k10-root-key.py
 package/A04BR3RootProbe.c
 package/KeyStoreProbe.cpp
 scripts/build-k10-board.py
+package/LegacyDisplayProbe.cpp
+package/HidInputProbe.cpp
+package/TouchState.cpp
+scripts/build-k10-legacy-display.py

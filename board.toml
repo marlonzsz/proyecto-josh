@@ -42,6 +42,8 @@ archives = [
   # Sustituto de AppleKeyStore (sin codigo, nada bloqueado).
   "build-arm-driver.py NativeKeyStoreEvents",
   "build-k10-board.py",
+  # Pantalla: NativeLegacyDisplay sobre el cuadro que deja encendido el arranque. Se enlaza en la segunda pasada.
+  "build-k10-legacy-display.py",
 ]
 
 [kernel.prelink]
