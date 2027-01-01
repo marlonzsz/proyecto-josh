@@ -32,7 +32,11 @@ def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x102210
         nodo("cpus", hijos=cpus),
         *([nodo("psci", [("compatible", b"arm,psci-1.0\0"), ("method", b"smc\0")])] if nucleos > 1 else []),
         nodo("defaults", [("sleep-disabled", I(1)), ("kern.maxvnodes", I(33792))]), nodo("options"),
-        nodo("product", [("product-name", b"Dragon Touch K10\0"), ("model", b"dragontouch,k10\0")]),
+        nodo("buttons", [("compatible", b"buttons\0"), ("device_type", b"buttons\0"), ("button-names", b"hold\0voldown\0volup\0"), ("home-button-type", I(2))]),
+        # identidad del iPad7,1 original, que MobileGestalt y SpringBoard leen de aqui
+        nodo("product", [("product-name", b"iPad Pro (12.9-inch) (2nd generation)\0"), ("model", b"dragontouch,k10\0"), ("product-description", b"iPad Pro (12.9-inch) (2nd generation)\0"),
+                         ("artwork-device-idiom", b"pad\0"), ("artwork-device-subtype", I(2732)), ("artwork-scale-factor", I(2)), ("artwork-display-gamut", b"P3\0"),
+                         ("compatible-device-fallback", b"iPad6,7\0"), ("thin-bezel", I(1))]),
         nodo("arm-io", [("device_type", b"arm-io\0"), ("#address-cells", I(2)), ("#size-cells", I(2)), ("ranges", Q(0, *io))], [
             nodo("intc", [("compatible", b"arm,gic-400\0"), ("reg", Q(gic[0][0] - io[0], gic[0][1], gic[1][0] - io[0], gic[1][1]))]),
             # controlador de la memoria interna: mismos registros que el del MT8167, por eso lleva su nombre
