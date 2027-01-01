@@ -1,0 +1,6 @@
+# Trabajos de launchd que quedan apagados en la K10 (no hay radio, GPS ni vigilante de Apple). Lo lee a04br3-seed-launch-policy.py.
+[payload]
+kernel_args = [
+  "sheng-disable-watchdogd=1",
+  "sheng-disable-jobs=com.apple.identityservicesd,com.apple.locationd,com.apple.CommCenter,com.apple.bluetoothd,com.apple.PerfPowerServices,com.apple.iomfb_fdr_loader",
+]

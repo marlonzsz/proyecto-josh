@@ -1,0 +1,56 @@
+name: datos
+
+# Arma el volumen de datos inicial de iPadOS con el /private/var del IPSW original.
+# El resultado contiene archivos de Apple: se publica SOLO cifrado con la llave publica del dueno (package/root-key).
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [datos.toml, .github/workflows/datos.yml]
+
+permissions:
+  contents: read
+
+env:
+  UNIXNU: b9017ce1cdf750910a23cc190381f7663f80d37c
+  GITHUB_TOKEN: ${{ github.token }}
+
+jobs:
+  datos:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { path: device, persist-credentials: false }
+      - uses: actions/checkout@v4
+        with: { repository: mouseos/UniXNU, ref: "${{ env.UNIXNU }}", path: unixnu, submodules: recursive, persist-credentials: false }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.13" }
+      - name: Piezas
+        run: |
+          pip install pycryptodomex==3.23.0
+          bash device/preparar.sh
+          git init -q ref && git -C ref fetch -q --depth 1 https://github.com/mouseos/UniXNU-a04br3 a8905ba1997530ea9afb871ed999435580ea80a1 && git -C ref checkout -q FETCH_HEAD
+          df -h .
+      - name: Sistema original
+        working-directory: unixnu
+        run: |
+          ./unixnu ipsw fetch OS -D "$GITHUB_WORKSPACE/device" | tee "$RUNNER_TEMP/os.txt"
+          DMG=$(grep '\.dmg$' "$RUNNER_TEMP/os.txt" | tail -1); test -f "$DMG"
+          mkdir -p .cache/firmware/target-volumes/os-mount build
+          hdiutil attach -readonly -nobrowse -owners on -mountpoint "$PWD/.cache/firmware/target-volumes/os-mount" "$DMG"
+      - name: Volumen de datos
+        working-directory: unixnu
+        run: |
+          D="$RUNNER_TEMP/datos"
+          python3 scripts/prepare-owner-data-fixture.py --output "$D"
+          python3 ../ref/scripts/a04br3-seed-launch-policy.py --board "$GITHUB_WORKSPACE/device/datos.toml" "$D/owner-data-32.cdr"
+          python3 drivers/DarwinBoot/Test/packed_ramdisk.py "$D/owner-data-32.cdr" "$D/a.dbr"
+          python3 scripts/seed-data-grow.py --gib 4 "$D/a.dbr" "$D/b.dbr"
+          python3 scripts/seed-data-skip-setup.py "$D/b.dbr" "$D/datos.dbr" --no-auto-dim
+          ls -l "$D"; cat "$D/seed.json"
+          mkdir -p "$RUNNER_TEMP/res"
+          python3 "$GITHUB_WORKSPACE/device/herramientas/cifra.py" "$GITHUB_WORKSPACE/device/package/root-key/owner-public.pem" "$D/datos.dbr" "$RUNNER_TEMP/res/datos.cifrado"
+          cp "$D/seed.json" "$RUNNER_TEMP/res/"
+      - uses: actions/upload-artifact@v4
+        with: { name: datos-k10, path: "${{ runner.temp }}/res", retention-days: 30, if-no-files-found: error }
