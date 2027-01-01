@@ -14,7 +14,7 @@ def nvram():
     d = bytearray(8192); d[:16] = cab(b"nvram", 32); d[32:48] = cab(b"common", 2064); d[2096:2112] = cab(b"free", 8192 - 2096)
     struct.pack_into("<I", d, 16, zlib.adler32(d[20:]))
     return [("nvram-bank-size", I(8192)), ("nvram-bank-count", I(1)), ("nvram-current-bank", I(0)), ("nvram-proxy-data", bytes(d))]
-def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x10221000, 0x1000), (0x10222000, 0x2000)), mmc=None, raiz=None):
+def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x10221000, 0x1000), (0x10222000, 0x2000)), mmc=None, raiz=None, confianza=False):
     cpus = [nodo("cpu%d" % n, [("state", b"waiting\0" if n else b"running\0"), ("reg", I(n)), ("device_type", b"cpu\0"),
             ("compatible", b"arm,cortex-a53\0"), ("timebase-frequency", I(reloj))]) for n in range(nucleos)]
     return nodo("device-tree", [("model", b"iPad7,1\0"), ("target-type", b"J120\0"), ("compatible", b"dragontouch,k10\0mediatek,mt8163\0"),
@@ -24,7 +24,7 @@ def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x102210
                         ("amfi-only-platform-code", I(1)),
                         # disco del sistema: el volumen de iPadOS, por su identificador
                         *([("root-matching", ("<dict><key>IOProviderClass</key><string>IOMedia</string><key>IOPropertyMatch</key><dict><key>UUID</key><string>%s</string></dict></dict>" % raiz).encode() + b"\0")] if raiz else []),
-                        *nvram()], [nodo("memory-map"), nodo("manifest-properties")]),
+                        *nvram()], [nodo("memory-map", [("TrustCache", bytes(16))] if confianza else []), nodo("manifest-properties")]),
         nodo("cpus", hijos=cpus),
         *([nodo("psci", [("compatible", b"arm,psci-1.0\0"), ("method", b"smc\0")])] if nucleos > 1 else []),
         nodo("defaults", [("sleep-disabled", I(1)), ("kern.maxvnodes", I(33792))]), nodo("options"),
@@ -45,15 +45,25 @@ def macho(d):
         elif c == 5: ent = struct.unpack_from("<Q", d, o + 272)[0]
         o += l
     return segs, ent
-def arma(kernel, ram, tam, video, args, tree):
+def valida(d):
+    """Lista de confianza: modulos version 2 con las huellas en orden, como la revisa DarwinBoot."""
+    n = struct.unpack_from("<I", d)[0]; o = list(struct.unpack_from("<%dI" % n, d, 4)) + [len(d)]; total = 0
+    for a, z in zip(o, o[1:]):
+        v, k = struct.unpack_from("<I", d, a)[0], struct.unpack_from("<I", d, a + 20)[0]; h = [d[a + 24 + 24 * i:a + 44 + 24 * i] for i in range(k)]
+        if v != 2 or z - a != 24 + 24 * k or h != sorted(set(h)): raise ValueError("lista de confianza danada")
+        total += k
+    return total
+def arma(kernel, ram, tam, video, args, tree, confianza=b""):
     """ram: principio de la zona de XNU, alineado a 32 MB. Devuelve direccion de carga, imagen, entrada y boot_args."""
     segs, ent = macho(kernel); base = min(s[0] for s in segs); fin = max(s[0] + s[1] for s in segs)
     if ram % MB: raise ValueError("zona mal alineada")
     pa = ram + (base & (MB - 1)); al = lambda x: (x + 0x3fff) & ~0x3fff
-    a = al(pa + fin - base); t = a + 0x4000; usado = al(t + len(tree))
+    a = al(pa + fin - base); t = a + 0x4000; c = al(t + len(tree)); usado = al(c + len(confianza))
+    if confianza:
+        p = tree.index(b"TrustCache".ljust(32, b"\0")) + 36; tree = tree[:p] + Q(c, len(confianza)) + tree[p + 16:]
     im = bytearray(usado - pa)
     for va, vs, fo, fs in segs: im[va - base:va - base + fs] = kernel[fo:fo + fs]
-    im[t - pa:t - pa + len(tree)] = tree
+    im[t - pa:t - pa + len(tree)] = tree; im[c - pa:c - pa + len(confianza)] = confianza
     va = lambda p: base + p - pa
     b = struct.pack("<HHIQQQQ", 2, 2, 0, base, pa, tam, usado) + Q(*video) + I(0, 0) + Q(va(t)) + I(len(tree))
     if len(b) != 0x6c or len(args) > 1000: raise ValueError("argumentos")
