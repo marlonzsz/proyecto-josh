@@ -11,6 +11,8 @@ trae mouseos/UniXNU-a04br3 "$tmp/ref" "$REF"
 for f in build-arm-driver.py a04br3_runtime_config.py a04br3_busy_control_config.py build-platform-power.py; do cp "$tmp/ref/scripts/$f" scripts/; done
 cp "$tmp/ref/package/ShengPlatformPower.cpp" package/   # licencia MIT
 sed -e 's#kits/a04br3#kits/k10#; s#build/a04br3-root-key#build/k10-root-key#g; s#libA04BR3RootKey#libK10RootKey#g' "$tmp/ref/scripts/build-a04br3-root-key.py" > scripts/build-k10-root-key.py
+cp "$tmp/ref/package/KeyStoreProbe.cpp" package/   # BSD-2-Clause-Patent
+cp herramientas/build-k10-board.py scripts/
 cp "$tmp/ref/package/A04BR3RootProbe.c" package/   # BSD-2-Clause-Patent
 [ -d drivers/ArmCpu ] || { mkdir -p drivers; trae mouseos/ArmCpu drivers/ArmCpu "$CPU"; }
 echo "piezas listas"
