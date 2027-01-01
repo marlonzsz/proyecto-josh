@@ -220,9 +220,10 @@ static void k10_cargador_inicia()
 // Registro 80 = cuantos dedos; 84 en adelante, 4 octetos por dedo: eje corto (16 bits) y eje largo (12 bits).
 // k10-tactil=1 lo enciende; k10-tactil=3 lo gira 180 grados. Necesita sheng-touch-hid=1 (NativeHidInput).
 extern "C" {
-extern volatile uint32_t native_touch_seq, native_touch_count, native_touch_hid_reports;   // TouchState.cpp
-extern volatile int native_touch_xs[12], native_touch_ys[12], native_touch_ids[12];
-void native_touch_published(void);
+// Las de verdad estan en TouchState.cpp. La primera pasada de la compilacion no lo enlaza, por eso aqui hay copias debiles.
+__attribute__((weak)) volatile uint32_t native_touch_seq, native_touch_count, native_touch_hid_reports;
+__attribute__((weak)) volatile int native_touch_xs[12], native_touch_ys[12], native_touch_ids[12];
+__attribute__((weak)) void native_touch_published(void) {}
 volatile uint32_t k10_tactil_toques, k10_tactil_fallas;
 }
 namespace {
