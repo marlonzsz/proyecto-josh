@@ -14,14 +14,17 @@ def nvram():
     d = bytearray(8192); d[:16] = cab(b"nvram", 32); d[32:48] = cab(b"common", 2064); d[2096:2112] = cab(b"free", 8192 - 2096)
     struct.pack_into("<I", d, 16, zlib.adler32(d[20:]))
     return [("nvram-bank-size", I(8192)), ("nvram-bank-count", I(1)), ("nvram-current-bank", I(0)), ("nvram-proxy-data", bytes(d))]
-def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x10221000, 0x1000), (0x10222000, 0x2000)), mmc=None):
+def arbol(nucleos=1, reloj=13000000, io=(0x10000000, 0x10000000), gic=((0x10221000, 0x1000), (0x10222000, 0x2000)), mmc=None, raiz=None):
     cpus = [nodo("cpu%d" % n, [("state", b"waiting\0" if n else b"running\0"), ("reg", I(n)), ("device_type", b"cpu\0"),
             ("compatible", b"arm,cortex-a53\0"), ("timebase-frequency", I(reloj))]) for n in range(nucleos)]
     return nodo("device-tree", [("model", b"iPad7,1\0"), ("target-type", b"J120\0"), ("compatible", b"dragontouch,k10\0mediatek,mt8163\0"),
                                 ("#address-cells", I(2)), ("#size-cells", I(2))], [
         nodo("chosen", [("random-seed", os.urandom(64)), ("unique-chip-id", Q(0x4a4f5348)), ("chip-id", I(0x8163)), ("osenvironment", b"main\0"),
                         ("dram-base", Q(0x40000000)), ("dram-size", Q(0x80000000)), ("crypto-hash-method", b"sha2-384\0"),
-                        ("amfi-only-platform-code", I(1)), *nvram()], [nodo("memory-map"), nodo("manifest-properties")]),
+                        ("amfi-only-platform-code", I(1)),
+                        # disco del sistema: el volumen de iPadOS, por su identificador
+                        *([("root-matching", ("<dict><key>IOProviderClass</key><string>IOMedia</string><key>IOPropertyMatch</key><dict><key>UUID</key><string>%s</string></dict></dict>" % raiz).encode() + b"\0")] if raiz else []),
+                        *nvram()], [nodo("memory-map"), nodo("manifest-properties")]),
         nodo("cpus", hijos=cpus),
         *([nodo("psci", [("compatible", b"arm,psci-1.0\0"), ("method", b"smc\0")])] if nucleos > 1 else []),
         nodo("defaults", [("sleep-disabled", I(1)), ("kern.maxvnodes", I(33792))]), nodo("options"),
